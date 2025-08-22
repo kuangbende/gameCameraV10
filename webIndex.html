@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO检测API - Web界面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid #4facfe;
+        }
+
+        .control-group h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .form-row label {
+            min-width: 80px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-row input, .form-row select {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-row input:focus, .form-row select:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-upload-label {
+            display: block;
+            padding: 15px;
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload-label:hover {
+            background: #e9ecef;
+            border-color: #4facfe;
+        }
+
+        .results-section {
+            margin-top: 40px;
+        }
+
+        .image-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .image-container {
+            text-align: center;
+        }
+
+        .image-container h4 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.2em;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .detection-results {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .detection-results h4 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .detection-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .detection-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .detection-class {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .detection-confidence {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #4facfe;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4facfe;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        /* 摄像头和批量检测相关样式 */
+        .batch-file-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+        }
+
+        .camera-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        #camera-video {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .live-results {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .progress-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar-container {
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 20px;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .shortcut-help {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .function-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .image-display {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .form-row label {
+                min-width: auto;
+                margin-bottom: 5px;
+            }
+
+            .camera-container {
+                grid-template-columns: 1fr;
+            }
+
+            .function-buttons {
+                flex-direction: column;
+            }
+
+            .function-buttons .btn {
+                width: 100%;
+                margin: 2px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 YOLO检测API</h1>
+            <p>基于YOLOv10的智能目标检测系统</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 状态显示 -->
+            <div id="status" class="status info" style="display: none;"></div>
+
+            <!-- 统计信息 -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-detections">0</div>
+                    <div class="stat-label">总检测数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="current-model">-</div>
+                    <div class="stat-label">当前模型</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="api-status">检查中</div>
+                    <div class="stat-label">API状态</div>
+                </div>
+            </div>
+
+            <!-- 控制面板 -->
+            <div class="controls">
+                <div class="control-group">
+                    <h3>🎛️ 检测参数</h3>
+                    <div class="form-row">
+                        <label>模型:</label>
+                        <select id="model-select">
+                            <option value="best">best</option>
+<!--                            <option value="yolov10s">YOLOv10s (平衡)</option>-->
+<!--                            <option value="yolov10m">YOLOv10m (中等)</option>-->
+<!--                            <option value="yolov10l">YOLOv10l (精确)</option>-->
+<!--                            <option value="yolov10x">YOLOv10x (最精确)</option>-->
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>置信度:</label>
+                        <input type="range" id="confidence" min="0.1" max="1.0" step="0.1" value="0.5">
+                        <span id="confidence-value">0.5</span>
+                    </div>
+                    <div class="form-row">
+                        <label>IoU:</label>
+                        <input type="range" id="iou" min="0.1" max="1.0" step="0.1" value="0.5">
+                        <span id="iou-value">0.5</span>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadModel()">加载模型</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>📁 图片检测</h3>
+                    <div class="file-upload">
+                        <input type="file" id="image-upload" accept="image/*" onchange="handleImageUpload(event)">
+                        <label for="image-upload" class="file-upload-label">
+                            <div>📷 点击选择图片</div>
+                            <small>支持 JPG, PNG, BMP 格式</small>
+                        </label>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button class="btn btn-success" onclick="detectImage()" disabled id="detect-btn">开始检测</button>
+                        <button class="btn" onclick="clearResults()">清除结果</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📹 摄像头检测</h3>
+                    <div style="text-align: center;">
+                        <button class="btn btn-primary" id="start-camera-btn" onclick="startCamera()">启动摄像头</button>
+                        <button class="btn" id="stop-camera-btn" onclick="stopCamera()" style="display: none;">关闭摄像头</button>
+                    </div>
+                    <div style="margin-top: 15px; text-align: center;">
+                        <button class="btn btn-success" id="detect-camera-btn" onclick="toggleCameraDetection()" disabled>开始实时检测</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📁 批量检测</h3>
+                    <div class="file-upload">
+                        <input type="file" id="batch-upload" accept="image/*" multiple onchange="handleBatchUpload(event)">
+                        <label for="batch-upload" class="file-upload-label">
+                            <div>📂 选择多个图片</div>
+                            <small>支持批量上传处理</small>
+                        </label>
+                    </div>
+                    <div id="batch-file-list" style="margin: 15px 0; max-height: 150px; overflow-y: auto;"></div>
+                    <button class="btn btn-success" id="batch-detect-btn" onclick="startBatchDetection()" disabled>开始批量检测</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>📋 功能菜单</h3>
+                    <div class="function-buttons">
+                        <button class="btn" onclick="loadResultsHistory()">查看历史记录</button>
+                        <button class="btn" onclick="checkAPIHealth()">检查API状态</button>
+                        <button class="btn" onclick="clearAllResults()">清除所有结果</button>
+                    </div>
+                    <div class="shortcut-help">
+                        <p><strong>快捷键：</strong></p>
+                        <p>Ctrl+D: 开始检测 | Ctrl+R: 清除结果 | Ctrl+L: 加载模型</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 摄像头检测区域 -->
+            <div id="camera-section" style="display: none; margin-bottom: 30px;">
+                <h3>📹 摄像头实时检测</h3>
+                <div class="camera-container">
+                    <div>
+                        <video id="camera-video" autoplay playsinline></video>
+                    </div>
+                    <div>
+                        <h4>实时检测结果</h4>
+                        <div id="live-detection-results" class="live-results">
+                            <p style="color: #666;">等待检测...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 批量检测进度 -->
+            <div id="batch-progress" style="display: none; margin-bottom: 30px;">
+                <h3>批量检测进度</h3>
+                <div class="progress-container">
+                    <div id="batch-progress-text" style="margin-bottom: 10px;">准备中...</div>
+                    <div class="progress-bar-container">
+                        <div id="batch-progress-bar" class="progress-bar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 批量检测结果 -->
+            <div id="batch-results-section" style="display: none; margin-bottom: 30px;">
+                <div id="batch-results"></div>
+            </div>
+
+            <!-- 历史记录区域 -->
+            <div id="history-section" style="display: none; margin-bottom: 30px;">
+                <h3>📁 历史记录</h3>
+                <div id="results-history" style="background: #f8f9fa; padding: 20px; border-radius: 8px; max-height: 400px; overflow-y: auto;"></div>
+            </div>
+
+            <!-- 加载动画 -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在检测中，请稍候...</p>
+            </div>
+
+            <!-- 结果显示 -->
+            <div class="results-section" id="results-section" style="display: none;">
+                <h3>🎯 检测结果</h3>
+
+                <div class="image-display">
+                    <div class="image-container">
+                        <h4>原始图片</h4>
+                        <img id="original-image" src="" alt="原始图片">
+                    </div>
+                    <div class="image-container">
+                        <h4>检测结果</h4>
+                        <img id="result-image" src="" alt="检测结果">
+                    </div>
+                </div>
+
+                <div class="detection-results">
+                    <h4>检测到的对象</h4>
+                    <div id="detection-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        const API_BASE_URL = 'http://localhost:5001';
+        let currentImage = null;
+        let totalDetections = 0;
+        let videoStream = null;
+        let isDetecting = false;
+        let detectionInterval = null;
+        let batchFiles = [];
+        let batchResults = [];
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAPIHealth();
+            updateSliderValues();
+            loadSettings();
+
+            // 滑块值更新
+            document.getElementById('confidence').addEventListener('input', updateSliderValues);
+            document.getElementById('iou').addEventListener('input', updateSliderValues);
+
+            // 设置改变时保存
+            ['model-select', 'confidence', 'iou'].forEach(id => {
+                document.getElementById(id).addEventListener('change', saveSettings);
+            });
+        });
+
+        function updateSliderValues() {
+            document.getElementById('confidence-value').textContent = document.getElementById('confidence').value;
+            document.getElementById('iou-value').textContent = document.getElementById('iou').value;
+        }
+
+        // API健康检查
+        async function checkAPIHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+
+                if (data.status === 'healthy') {
+                    updateStatus('API连接正常', 'success');
+                    document.getElementById('api-status').textContent = '正常';
+                    document.getElementById('current-model').textContent = data.current_model || '-';
+                } else {
+                    updateStatus('API连接异常', 'error');
+                    document.getElementById('api-status').textContent = '异常';
+                }
+            } catch (error) {
+                updateStatus('无法连接到API服务器，请确保服务器已启动', 'error');
+                document.getElementById('api-status').textContent = '离线';
+            }
+        }
+
+        // 加载模型
+        async function loadModel() {
+            const modelName = document.getElementById('model-select').value;
+            updateStatus('正在加载模型...', 'info');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/model/load`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ model_name: modelName })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    updateStatus(`模型 ${modelName} 加载成功`, 'success');
+                    document.getElementById('current-model').textContent = modelName;
+                } else {
+                    updateStatus(`模型加载失败: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                updateStatus(`加载模型时出错: ${error.message}`, 'error');
+            }
+        }
+
+        // 处理图片上传
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentImage = e.target.result.split(',')[1];
+                    document.getElementById('detect-btn').disabled = false;
+                    updateStatus(`图片已选择: ${file.name}`, 'info');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 检测图片
+        async function detectImage() {
+            if (!currentImage) {
+                updateStatus('请先选择图片', 'error');
+                return;
+            }
+
+            const conf = parseFloat(document.getElementById('confidence').value);
+            const iou = parseFloat(document.getElementById('iou').value);
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results-section').style.display = 'none';
+            updateStatus('正在检测...', 'info');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/detect/image`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: currentImage,
+                        conf: conf,
+                        iou: iou,
+                        return_image: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    displayResults(data);
+                    totalDetections += data.detection_count;
+                    document.getElementById('total-detections').textContent = totalDetections;
+                    updateStatus(`检测完成，发现 ${data.detection_count} 个对象`, 'success');
+                } else {
+                    updateStatus(`检测失败: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                updateStatus(`检测时出错: ${error.message}`, 'error');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // 显示检测结果
+        function displayResults(data) {
+            if (data.original_image) {
+                document.getElementById('original-image').src = `data:image/jpeg;base64,${data.original_image}`;
+            }
+            if (data.result_image) {
+                document.getElementById('result-image').src = `data:image/jpeg;base64,${data.result_image}`;
+            }
+
+            const detectionList = document.getElementById('detection-list');
+            detectionList.innerHTML = '';
+
+            if (data.detections && data.detections.length > 0) {
+                data.detections.forEach((detection, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'detection-item';
+                    item.innerHTML = `
+                        <div>
+                            <span class="detection-class">${detection.class_name}</span>
+                            <small style="color: #666; margin-left: 10px;">
+                                位置: (${Math.round(detection.bbox.x)}, ${Math.round(detection.bbox.y)})
+                            </small>
+                        </div>
+                        <span class="detection-confidence">${(detection.confidence * 100).toFixed(1)}%</span>
+                    `;
+                    detectionList.appendChild(item);
+                });
+            } else {
+                detectionList.innerHTML = '<p style="text-align: center; color: #666;">未检测到任何对象</p>';
+            }
+
+            document.getElementById('results-section').style.display = 'block';
+        }
+
+        // 摄像头功能
+        async function startCamera() {
+            try {
+                const video = document.getElementById('camera-video');
+                videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = videoStream;
+
+                document.getElementById('camera-section').style.display = 'block';
+                document.getElementById('start-camera-btn').style.display = 'none';
+                document.getElementById('stop-camera-btn').style.display = 'inline-block';
+                document.getElementById('detect-camera-btn').disabled = false;
+
+                updateStatus('摄像头已启动', 'success');
+            } catch (error) {
+                updateStatus('无法访问摄像头: ' + error.message, 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+                detectionInterval = null;
+                isDetecting = false;
+            }
+
+            document.getElementById('camera-section').style.display = 'none';
+            document.getElementById('start-camera-btn').style.display = 'inline-block';
+            document.getElementById('stop-camera-btn').style.display = 'none';
+            document.getElementById('detect-camera-btn').disabled = true;
+            document.getElementById('detect-camera-btn').textContent = '开始实时检测';
+
+            updateStatus('摄像头已关闭', 'info');
+        }
+
+        async function toggleCameraDetection() {
+            if (!isDetecting) {
+                isDetecting = true;
+                document.getElementById('detect-camera-btn').textContent = '停止检测';
+
+                detectionInterval = setInterval(async () => {
+                    await detectFromCamera();
+                }, 1000);
+
+                updateStatus('开始实时检测', 'success');
+            } else {
+                isDetecting = false;
+                clearInterval(detectionInterval);
+                detectionInterval = null;
+                document.getElementById('detect-camera-btn').textContent = '开始实时检测';
+
+                updateStatus('停止实时检测', 'info');
+            }
+        }
+
+        async function detectFromCamera() {
+            if (!videoStream || !isDetecting) return;
+
+            const video = document.getElementById('camera-video');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+
+            const imageData = canvas.toDataURL('image/jpeg').split(',')[1];
+
+            const conf = parseFloat(document.getElementById('confidence').value);
+            const iou = parseFloat(document.getElementById('iou').value);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/detect/image`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: imageData,
+                        conf: conf,
+                        iou: iou,
+                        return_image: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    updateCameraResults(data);
+                    totalDetections += data.detection_count;
+                    document.getElementById('total-detections').textContent = totalDetections;
+                }
+            } catch (error) {
+                console.error('实时检测错误:', error);
+            }
+        }
+
+        function updateCameraResults(data) {
+            const liveResults = document.getElementById('live-detection-results');
+            liveResults.innerHTML = '';
+
+            if (data.detections && data.detections.length > 0) {
+                const summary = document.createElement('div');
+                summary.innerHTML = `<strong>检测到 ${data.detections.length} 个对象:</strong>`;
+                liveResults.appendChild(summary);
+
+                data.detections.forEach((detection, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'detection-item';
+                    item.style.marginTop = '5px';
+                    item.innerHTML = `
+                        <span class="detection-class">${detection.class_name}</span>
+                        <span class="detection-confidence">${(detection.confidence * 100).toFixed(1)}%</span>
+                    `;
+                    liveResults.appendChild(item);
+                });
+            } else {
+                liveResults.innerHTML = '<p style="color: #666;">未检测到对象</p>';
+            }
+        }
+
+        // 批量检测功能
+        function handleBatchUpload(event) {
+            batchFiles = Array.from(event.target.files);
+            const fileList = document.getElementById('batch-file-list');
+            fileList.innerHTML = '';
+
+            batchFiles.forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'batch-file-item';
+                item.innerHTML = `
+                    <span>${file.name}</span>
+                    <span style="color: #666;">${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                `;
+                fileList.appendChild(item);
+            });
+
+            document.getElementById('batch-detect-btn').disabled = batchFiles.length === 0;
+            updateStatus(`已选择 ${batchFiles.length} 个文件`, 'info');
+        }
+
+        async function startBatchDetection() {
+            if (batchFiles.length === 0) {
+                updateStatus('请先选择文件', 'error');
+                return;
+            }
+
+            document.getElementById('batch-progress').style.display = 'block';
+            document.getElementById('batch-detect-btn').disabled = true;
+            batchResults = [];
+
+            const progressBar = document.getElementById('batch-progress-bar');
+            const progressText = document.getElementById('batch-progress-text');
+
+            for (let i = 0; i < batchFiles.length; i++) {
+                const file = batchFiles[i];
+                progressText.textContent = `正在处理: ${file.name} (${i + 1}/${batchFiles.length})`;
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('conf', document.getElementById('confidence').value);
+                    formData.append('iou', document.getElementById('iou').value);
+                    formData.append('return_image', 'false');
+                    formData.append('save_result', 'true');
+
+                    const response = await fetch(`${API_BASE_URL}/detect/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        batchResults.push({
+                            filename: file.name,
+                            detections: data.detection_count,
+                            objects: data.detections.map(d => d.class_name),
+                            success: true
+                        });
+                    } else {
+                        batchResults.push({
+                            filename: file.name,
+                            success: false,
+                            error: data.error
+                        });
+                    }
+                } catch (error) {
+                    batchResults.push({
+                        filename: file.name,
+                        success: false,
+                        error: error.message
+                    });
+                }
+
+                const progress = ((i + 1) / batchFiles.length) * 100;
+                progressBar.style.width = `${progress}%`;
+            }
+
+            displayBatchResults();
+            document.getElementById('batch-progress').style.display = 'none';
+            document.getElementById('batch-detect-btn').disabled = false;
+            updateStatus('批量检测完成', 'success');
+        }
+
+        function displayBatchResults() {
+            const resultsDiv = document.getElementById('batch-results');
+            resultsDiv.innerHTML = '';
+
+            const successCount = batchResults.filter(r => r.success).length;
+            const totalDetections = batchResults.reduce((sum, r) => sum + (r.detections || 0), 0);
+
+            const summary = document.createElement('div');
+            summary.className = 'detection-results';
+            summary.innerHTML = `
+                <h4>批量检测结果</h4>
+                <p>成功处理: ${successCount}/${batchResults.length} 个文件</p>
+                <p>总检测数: ${totalDetections} 个对象</p>
+            `;
+            resultsDiv.appendChild(summary);
+
+            batchResults.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'detection-item';
+                if (result.success) {
+                    item.innerHTML = `
+                        <div>
+                            <strong>${result.filename}</strong>
+                            <div style="font-size: 0.9em; color: #666;">
+                                检测到 ${result.detections} 个对象: ${result.objects.join(', ')}
+                            </div>
+                        </div>
+                        <span class="detection-confidence">成功</span>
+                    `;
+                } else {
+                    item.innerHTML = `
+                        <div>
+                            <strong>${result.filename}</strong>
+                            <div style="font-size: 0.9em; color: #dc3545;">${result.error}</div>
+                        </div>
+                        <span style="background: #dc3545; color: white; padding: 4px 12px; border-radius: 15px;">失败</span>
+                    `;
+                }
+                resultsDiv.appendChild(item);
+            });
+
+            document.getElementById('batch-results-section').style.display = 'block';
+        }
+
+        // 历史记录功能
+        async function loadResultsHistory() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/results`);
+                const data = await response.json();
+
+                const historyDiv = document.getElementById('results-history');
+                historyDiv.innerHTML = '';
+
+                if (data.files && data.files.length > 0) {
+                    data.files.forEach(file => {
+                        const item = document.createElement('div');
+                        item.className = 'detection-item';
+                        item.innerHTML = `
+                            <div>
+                                <strong>${file.filename}</strong>
+                                <div style="font-size: 0.9em; color: #666;">
+                                    创建时间: ${new Date(file.created_time).toLocaleString()}
+                                    大小: ${(file.size / 1024).toFixed(1)} KB
+                                </div>
+                            </div>
+                            <button class="btn" onclick="downloadResult('${file.filename}')" style="padding: 5px 10px; font-size: 0.9em;">下载</button>
+                        `;
+                        historyDiv.appendChild(item);
+                    });
+                } else {
+                    historyDiv.innerHTML = '<p style="text-align: center; color: #666;">暂无历史记录</p>';
+                }
+
+                document.getElementById('history-section').style.display = 'block';
+            } catch (error) {
+                updateStatus('加载历史记录失败: ' + error.message, 'error');
+            }
+        }
+
+        async function downloadResult(filename) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/results/${filename}`);
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    updateStatus(`${filename} 下载成功`, 'success');
+                } else {
+                    updateStatus('下载失败', 'error');
+                }
+            } catch (error) {
+                updateStatus('下载错误: ' + error.message, 'error');
+            }
+        }
+
+        // 清除结果
+        function clearResults() {
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('image-upload').value = '';
+            document.getElementById('detect-btn').disabled = true;
+            currentImage = null;
+            updateStatus('结果已清除', 'info');
+        }
+
+        function clearAllResults() {
+            clearResults();
+            document.getElementById('batch-results-section').style.display = 'none';
+            document.getElementById('history-section').style.display = 'none';
+            document.getElementById('batch-upload').value = '';
+            document.getElementById('batch-file-list').innerHTML = '';
+            document.getElementById('batch-detect-btn').disabled = true;
+            batchFiles = [];
+            batchResults = [];
+            updateStatus('所有结果已清除', 'info');
+        }
+
+        // 状态更新
+        function updateStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+
+            if (type === 'info') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // 设置保存和加载
+        function saveSettings() {
+            const settings = {
+                model: document.getElementById('model-select').value,
+                confidence: document.getElementById('confidence').value,
+                iou: document.getElementById('iou').value
+            };
+            try {
+                localStorage.setItem('yolo-api-settings', JSON.stringify(settings));
+            } catch (e) {
+                // localStorage不可用时忽略
+            }
+        }
+
+        function loadSettings() {
+            try {
+                const settings = localStorage.getItem('yolo-api-settings');
+                if (settings) {
+                    const parsed = JSON.parse(settings);
+                    document.getElementById('model-select').value = parsed.model || 'yolov10n';
+                    document.getElementById('confidence').value = parsed.confidence || 0.5;
+                    document.getElementById('iou').value = parsed.iou || 0.5;
+                    updateSliderValues();
+                }
+            } catch (e) {
+                // localStorage不可用时忽略
+            }
+        }
+
+        // 拖拽上传功能
+        const uploadLabels = document.querySelectorAll('.file-upload-label');
+        uploadLabels.forEach(label => {
+            label.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.style.backgroundColor = '#e9ecef';
+                this.style.borderColor = '#4facfe';
+            });
+
+            label.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.style.backgroundColor = '#f8f9fa';
+                this.style.borderColor = '#dee2e6';
+            });
+
+            label.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.style.backgroundColor = '#f8f9fa';
+                this.style.borderColor = '#dee2e6';
+
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const input = this.previousElementSibling;
+                    if (input.id === 'image-upload') {
+                        if (files[0].type.startsWith('image/')) {
+                            input.files = files;
+                            handleImageUpload({ target: { files: files } });
+                        } else {
+                            updateStatus('请选择图片文件', 'error');
+                        }
+                    } else if (input.id === 'batch-upload') {
+                        const imageFiles = Array.from(files).filter(file => file.type.startsWith('image/'));
+                        if (imageFiles.length > 0) {
+                            input.files = files;
+                            handleBatchUpload({ target: { files: files } });
+                        } else {
+                            updateStatus('请选择图片文件', 'error');
+                        }
+                    }
+                }
+            });
+        });
+
+        // 快捷键支持
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 'd':
+                        e.preventDefault();
+                        if (!document.getElementById('detect-btn').disabled) {
+                            detectImage();
+                        }
+                        break;
+                    case 'r':
+                        e.preventDefault();
+                        clearResults();
+                        break;
+                    case 'l':
+                        e.preventDefault();
+                        loadModel();
+                        break;
+                }
+            }
+        });
+
+        // 页面卸载时清理资源
+        window.addEventListener('beforeunload', function() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+            }
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+            }
+        });
+    </script>
+</body>
+</html>
